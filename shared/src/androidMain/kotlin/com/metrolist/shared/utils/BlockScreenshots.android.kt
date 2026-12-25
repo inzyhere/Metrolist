@@ -1,6 +1,7 @@
 package com.metrolist.shared.utils
 
 import android.app.Activity
+import android.content.pm.ApplicationInfo
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -12,6 +13,9 @@ private val activeCount = AtomicInteger(0)
 @Composable
 actual fun BlockScreenshots() {
     val context = LocalContext.current
+    // Enable captures only in debuggable builds used for UI testing.
+    if ((context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) return
+
     DisposableEffect(context) {
         val window = (context as? Activity)?.window
 
