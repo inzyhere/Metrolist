@@ -43,6 +43,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.app_name
 import com.metrolist.shared.generated.resources.logo_foreground
+import com.metrolist.shared.ui.theme.LocalCompactAndroidVisuals
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
@@ -105,9 +106,10 @@ fun HomeTitle(
     modifier: Modifier = Modifier,
     showName: Boolean = true,
 ) {
-    val season = rememberHolidaySeason()
+    val season = if (LocalCompactAndroidVisuals.current) null else rememberHolidaySeason()
     val appName = stringResource(Res.string.app_name)
-    val style = MaterialTheme.typography.titleLargeEmphasized
+    val style =
+        if (LocalCompactAndroidVisuals.current) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleLargeEmphasized
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         SeasonalLogo(
             season,

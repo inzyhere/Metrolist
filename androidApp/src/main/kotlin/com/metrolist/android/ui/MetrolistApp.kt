@@ -1671,6 +1671,18 @@ fun MetrolistApp(
                                                         actions = topBarActions,
                                                     )
                                                 } else {
+                                                    val topBarSurface =
+                                                        when {
+                                                            pureBlack -> Color.Black
+                                                            isAndroidTv -> MaterialTheme.colorScheme.surfaceContainer
+                                                            else -> MaterialTheme.colorScheme.surface
+                                                        }
+                                                    val topBarIconTint =
+                                                        if (isAndroidTv) {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        }
                                                     TopAppBar(
                                                         expandedHeight = TabTopBarHeight,
                                                         navigationIcon = {
@@ -1681,21 +1693,11 @@ fun MetrolistApp(
                                                         scrollBehavior = topAppBarScrollBehavior,
                                                         colors =
                                                             TopAppBarDefaults.topAppBarColors(
-                                                                containerColor =
-                                                                    if (pureBlack) {
-                                                                        Color.Black
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
-                                                                    },
-                                                                scrolledContainerColor =
-                                                                    if (pureBlack) {
-                                                                        Color.Black
-                                                                    } else {
-                                                                        MaterialTheme.colorScheme.surfaceContainer
-                                                                    },
+                                                                containerColor = topBarSurface,
+                                                                scrolledContainerColor = topBarSurface,
                                                                 titleContentColor = MaterialTheme.colorScheme.onSurface,
-                                                                actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                                navigationIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                actionIconContentColor = topBarIconTint,
+                                                                navigationIconContentColor = topBarIconTint,
                                                             ),
                                                     )
                                                 }

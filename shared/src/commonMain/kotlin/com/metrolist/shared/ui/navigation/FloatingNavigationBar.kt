@@ -9,14 +9,18 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.theme.LocalCompactAndroidVisuals
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
@@ -90,27 +95,46 @@ private fun <T> FloatingNavigationBar(
     itemModifier: @Composable (T) -> Modifier,
     modifier: Modifier = Modifier,
 ) {
+    val compact = LocalCompactAndroidVisuals.current
     val pillItems = items.filter { it.key != separateKey }
     val separateItem = items.firstOrNull { it.key == separateKey }
 
     Row(
         modifier =
             modifier
-                .wrapContentWidth()
+                .then(if (compact) Modifier.fillMaxWidth() else Modifier.wrapContentWidth())
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
+            modifier =
+                if (compact) {
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                } else {
+                    Modifier.wrapContentWidth().height(FloatingBarHeight)
+                },
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color =
+                if (compact) {
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                },
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = FloatingBarShadow,
+            border =
+                if (compact) {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                } else {
+                    null
+                },
+            shadowElevation = if (compact) 0.dp else FloatingBarShadow,
         ) {
             Row(
-                modifier = Modifier.wrapContentWidth().padding(horizontal = 8.dp),
+                modifier =
+                    (if (compact) Modifier.fillMaxWidth() else Modifier.wrapContentWidth())
+                        .padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -119,7 +143,7 @@ private fun <T> FloatingNavigationBar(
                         item = item,
                         selected = item.key == selectedKey,
                         onClick = { onSelect(item.key) },
-                        modifier = itemModifier(item.key),
+                        modifier = itemModifier(item.key).then(if (compact) Modifier.weight(1f) else Modifier),
                     )
                 }
             }
@@ -161,6 +185,45 @@ private fun <T> FloatingNavigationItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val compact = LocalCompactAndroidVisuals.current
+    if (compact) {
+        val tint by animateColorAsState(
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            label = "compactNavigationTint",
+        )
+        Column(
+            modifier =
+                modifier
+                    .heightIn(min = 48.dp)
+                    .clip(CircleShape)
+                    .selectable(
+                        selected = selected,
+                        onClick = onClick,
+                        role = Role.Tab,
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(enableFocusIndication = false),
+                    ).padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = if (selected) item.selectedIcon else item.icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(26.dp),
+            )
+            Text(
+                text = item.label,
+                color = tint,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
+
     val indicator by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0f),
         label = "floatingItemIndicator",

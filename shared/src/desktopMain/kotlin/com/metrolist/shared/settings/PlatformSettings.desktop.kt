@@ -1529,3 +1529,5 @@ private fun findExecutable(name: String): String? =
         .map { File(it, name) }
         .firstOrNull { it.isFile && it.canExecute() }
         ?.absolutePath
+
+internal actual fun defaultCompactAndroidAppearance(): Boolean = false

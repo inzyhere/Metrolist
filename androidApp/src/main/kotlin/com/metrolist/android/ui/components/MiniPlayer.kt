@@ -165,6 +165,7 @@ import com.metrolist.shared.ui.haptics.MetrolistHaptics
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.player.shouldShowMusicVideoSurface
+import com.metrolist.shared.ui.theme.LocalCompactAndroidVisuals
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.nativeBlurCompat
 import com.metrolist.shared.ui.utils.supportsNativeBlur
@@ -669,7 +670,13 @@ internal fun MiniPlayerCard(
                 }
         }
     }
-    val backgroundColor = if (useSolidBlackMiniPlayer) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val compact = LocalCompactAndroidVisuals.current && !useDesktopLayout
+    val backgroundColor =
+        when {
+            useSolidBlackMiniPlayer -> Color.Black
+            compact && !useGradientMiniPlayer && !useBlurMiniPlayer -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f)
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        }
     val contentColor =
         if (useSolidBlackMiniPlayer || useGradientMiniPlayer || useBlurMiniPlayer) Color.White else MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = 0.7f)
@@ -691,6 +698,8 @@ internal fun MiniPlayerCard(
     val cornerRadius =
         if (useDesktopLayout) {
             0.dp
+        } else if (compact) {
+            14.dp
         } else if (isModern) {
             modernMiniPlayerHeight(LocalDensity.current) / 2
         } else {

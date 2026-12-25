@@ -91,6 +91,7 @@ import com.metrolist.shared.generated.resources.drag_to_reorder_x
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalCompactAndroidVisuals
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
@@ -306,6 +307,7 @@ fun <T> AdaptiveNavigationScaffold(
     onToggleVisibility: ((T) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val compact = LocalCompactAndroidVisuals.current
     val visibleItems = if (isEditing) items else items.filter { it.visible }
     val navigationItems: @Composable () -> Unit = {
         visibleItems.forEach { item ->
@@ -325,10 +327,28 @@ fun <T> AdaptiveNavigationScaffold(
                         Icon(
                             imageVector = if (isSelected) item.selectedIcon else item.icon,
                             contentDescription = null,
+                            tint =
+                                if (compact) {
+                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    LocalContentColor.current
+                                },
+                            modifier = if (compact) Modifier.size(26.dp) else Modifier,
                         )
                     }
                 },
-                label = { Text(item.label, fontFamily = MaterialTheme.typography.labelLarge.fontFamily) },
+                label = {
+                    Text(
+                        item.label,
+                        fontFamily = MaterialTheme.typography.labelLarge.fontFamily,
+                        color =
+                            if (compact) {
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            } else {
+                                LocalContentColor.current
+                            },
+                    )
+                },
                 modifier = itemModifier(item.key),
                 navigationSuiteType = navigationSuiteType,
             )
@@ -640,6 +660,7 @@ private fun <T> SlimNavigationBarContent(
     itemModifier: @Composable (T) -> Modifier,
     isCompact: Boolean,
 ) {
+    val compact = LocalCompactAndroidVisuals.current
     ShortNavigationBar(
         modifier =
             Modifier
@@ -664,6 +685,13 @@ private fun <T> SlimNavigationBarContent(
                     Icon(
                         imageVector = if (selected) item.selectedIcon else item.icon,
                         contentDescription = item.label,
+                        tint =
+                            if (compact) {
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            } else {
+                                LocalContentColor.current
+                            },
+                        modifier = if (compact) Modifier.size(26.dp) else Modifier,
                     )
                 },
                 label = null,

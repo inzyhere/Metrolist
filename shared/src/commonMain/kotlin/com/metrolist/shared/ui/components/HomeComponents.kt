@@ -39,6 +39,7 @@ import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.theme.LocalCompactAndroidVisuals
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import org.jetbrains.compose.resources.stringResource
 
@@ -89,8 +90,21 @@ fun SectionTitle(
     onShuffleClick: (() -> Unit)? = null,
     isWide: Boolean = false,
 ) {
-    val titleStyle = if (isWide) MaterialTheme.typography.headlineMediumEmphasized else MaterialTheme.typography.headlineSmallEmphasized
-    val rowHeight = if (isWide || label != null) 60.dp else 50.dp
+    val compact = LocalCompactAndroidVisuals.current
+    val titleStyle =
+        when {
+            compact && !isWide -> MaterialTheme.typography.titleLarge
+            isWide -> MaterialTheme.typography.headlineMediumEmphasized
+            else -> MaterialTheme.typography.headlineSmallEmphasized
+        }
+    val rowHeight =
+        if (isWide || label != null) {
+            60.dp
+        } else if (compact) {
+            48.dp
+        } else {
+            50.dp
+        }
 
     Row(
         modifier =

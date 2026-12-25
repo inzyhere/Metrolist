@@ -278,6 +278,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.LocalCompactAndroidVisuals
 import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.tv.requestFocusWhenReady
@@ -1572,10 +1573,11 @@ fun PlayerScreen(
             val compactPortraitHeight = !useLandscapeLayout && maxHeight < 560.dp
             // Short split-screen windows shrink the centred artwork to a sliver; show it beside the title as lyrics do.
             val artworkBesideTitle = !useLandscapeLayout && !isTv && !usesFullscreenThumbnail && maxHeight < ArtworkBesideTitleMaxHeight
+            val compactTransportStyle = LocalCompactAndroidVisuals.current && !useLandscapeLayout
             val primaryControlSize =
                 if (compactLyrics) {
                     48.dp
-                } else if (compactPortraitHeight) {
+                } else if (compactPortraitHeight || compactTransportStyle) {
                     64.dp
                 } else {
                     72.dp
@@ -3379,9 +3381,21 @@ fun PlayerScreen(
                                                             hapticManager.perform(HapticEvent.PRESS)
                                                             viewModel.nextTrack()
                                                         },
-                                                        showLabels = true,
-                                                        sideButtonContainerColor = sideButtonContainerColor,
-                                                        sideButtonContentColor = sideButtonContentColor,
+                                                        showLabels = !compactTransportStyle,
+                                                        sideButtonContainerColor =
+                                                            if (compactTransportStyle) Color.Transparent else sideButtonContainerColor,
+                                                        sideButtonContentColor =
+                                                            if (compactTransportStyle) textBackgroundColor else sideButtonContentColor,
+                                                        iconSize =
+                                                            if (compactTransportStyle) {
+                                                                28.dp
+                                                            } else if (primaryControlSize <
+                                                                52.dp
+                                                            ) {
+                                                                20.dp
+                                                            } else {
+                                                                24.dp
+                                                            },
                                                         useRoundedRect = Settings.shared.useRoundedRectPlayButton,
                                                         modifier = Modifier.fillMaxWidth(),
                                                         buttonHeight = primaryControlSize,

@@ -11,6 +11,7 @@
 package com.metrolist.shared.settings
 
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
@@ -36,3 +37,8 @@ internal actual fun defaultMinimizeToTrayOnClose(): Boolean = false
 internal actual fun isDesktopMac(): Boolean = false
 
 internal actual fun defaultAppIconKey(): String = if (isSeasonalIconDefault()) "CHRISTMAS" else "ORIGINAL"
+
+internal actual fun defaultCompactAndroidAppearance(): Boolean =
+    runCatching {
+        !AndroidContextProvider.applicationContext.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+    }.getOrDefault(true)

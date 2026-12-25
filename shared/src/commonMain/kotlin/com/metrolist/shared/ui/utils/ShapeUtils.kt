@@ -6,6 +6,7 @@
 package com.metrolist.shared.ui.utils
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import com.metrolist.shared.ui.theme.LocalCompactAndroidVisuals
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
@@ -66,6 +68,7 @@ private val artistArtworkShapeCache = arrayOfNulls<Shape>(artistArtworkPolygons.
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun artistArtworkShape(seed: String): Shape {
+    if (LocalCompactAndroidVisuals.current) return CircleShape
     val hash = seed.hashCode() and Int.MAX_VALUE
     val polygonIndex = hash % artistArtworkPolygons.size
     val rotationStep = (hash / artistArtworkPolygons.size) % 8
