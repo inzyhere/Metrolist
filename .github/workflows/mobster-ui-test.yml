@@ -1,0 +1,74 @@
+name: Build Metrolist Mobster UI test APK
+
+on:
+  push:
+    branches: [ui/mobster-native-redesign]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: metrolist-mobster-ui-debug
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/ui/mobster-native-redesign'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Install declared Android SDK and NDK
+        run: |
+          set -euo pipefail
+          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
+          platform="$(awk -F '|' '{gsub(/^[ \t]+|[ \t]+$/, "", $1); if ($1 ~ /^platforms;android-37\.2$/) print $1}' "$RUNNER_TEMP/sdk-list.txt" | head -n 1)"
+          test -n "$platform" || { echo "Required Android SDK 37.2 platform not available"; grep 'platforms;android-37' "$RUNNER_TEMP/sdk-list.txt" || true; exit 1; }
+          sdkmanager "$platform" "ndk;30.0.16248370"
+      - name: Compile and assemble redesigned Android debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :androidApp:assembleStandardDebug
+      - name: Verify signed APK and ABI
+        run: |
+          set -euo pipefail
+          signer="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" -path '*/build-tools/*/apksigner' -type f | sort -V | tail -n 1)"
+          aapt2="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}" -path '*/build-tools/*/aapt2' -type f | sort -V | tail -n 1)"
+          test -x "$signer" && test -x "$aapt2"
+          mapfile -t apks < <(find androidApp/build/outputs/apk/standard/debug -maxdepth 1 -name '*.apk' -type f)
+          test "${#apks[@]}" = 1
+          apk="${apks[0]}"
+          "$signer" verify --print-certs "$apk"
+          "$aapt2" dump badging "$apk" > "$RUNNER_TEMP/metrolist-badging.txt"
+          grep -F "package: name='com.metrolist.music.debug'" "$RUNNER_TEMP/metrolist-badging.txt"
+          python - "$apk" <<'PY'
+          import sys,zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              abis={n.split('/')[1] for n in z.namelist() if n.startswith('lib/') and n.endswith('.so')}
+              assert not abis or 'arm64-v8a' in abis, f'ARM64 unsupported: {abis}'
+              assert 'assets/composeResources/com.metrolist.shared.generated.resources/values/strings.commonMain.cvr' in z.namelist()
+              print('APK native ABIs:', sorted(abis))
+          PY
+          mkdir -p dist
+          cp "$apk" dist/Metrolist-Mobster-UI-test.apk
+          (cd dist && sha256sum Metrolist-Mobster-UI-test.apk > SHA256SUMS.txt)
+          git rev-parse HEAD > dist/SOURCE_COMMIT.txt
+      - name: Upload verified test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Metrolist-Mobster-UI-test
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
